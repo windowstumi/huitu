@@ -1,0 +1,6 @@
+{
+  "name": "光序 LUMEN", "appid": "__UNI__LUMEN01", "description": "AI 图片创作空间", "versionName": "0.1.0", "versionCode": "100",
+  "transformPx": false, "vueVersion": "3", "uniStatistics": { "enable": false },
+  "h5": { "title": "光序 LUMEN · AI 创作空间", "router": { "mode": "hash" } },
+  "mp-weixin": { "appid": "", "setting": { "urlCheck": true, "es6": true, "minified": true }, "usingComponents": true }
+}
