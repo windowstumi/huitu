@@ -173,7 +173,7 @@ node dist/main.js
 
 本机验证模式的 NODE_ENV 为 development，连接 PostgreSQL 时会创建空库结构。此模式只用于没有公网用户的初次安装验证。此时先手工运行 Node，不安装带 production 环境变量的 Windows 服务。若 `.env` 已存在，脚本会拒绝覆盖，请手工修改或保存备份后处理。
 
-有域名后，停止手工 Node 进程：将 `.env` 改为 `NODE_ENV=production`，PUBLIC_API_URL 和 CORS_ORIGINS 改为真实 HTTPS 来源，保留既有 JWT_SECRET、ENCRYPTION_KEY 和数据库内容；按第 5 节安装服务。重新复制发布包原始 `www/web.config` 恢复 HTTPS 跳转规则，停止本机预览站点，再使用不同站点名按以下步骤新建正式站点。不应把预览站点直接改为公网 HTTP 绑定。
+有域名后，停止手工 Node 进程：将 `.env` 改为 `NODE_ENV=production`，PUBLIC_API_URL 和 CORS_ORIGINS 改为真实 HTTPS 来源，保留既有 JWT_SECRET、ENCRYPTION_KEY 和数据库内容；按第 5 节安装服务。停止本机预览站点，再使用不同站点名按以下步骤新建正式站点；新版安装脚本会在配置了域名与证书时自动加入 HTTPS 跳转。不应把预览站点直接改为公网 HTTP 绑定。
 
 ### 有域名和证书后：正式发布
 
@@ -190,9 +190,9 @@ cd C:\HuituAI
 
 默认新建 `HuituAI` 网站和 `HuituAI-Pool` 应用池，物理目录仅为 `C:\HuituAI\www`，无托管代码。脚本只绑定你的域名，不修改默认站点。
 
-若手工操作：在 IIS 服务器节点打开“Application Request Routing Cache → Server Proxy Settings”，勾选 Enable proxy，Time-out 设置 300 秒。创建无托管代码应用池、静态网站，添加域名的 80/443 绑定和证书。将发布包 web.config 保留在网站根目录，它已包含 HTTP 转 HTTPS、`/api` 代理和页面刷新规则。
+若手工操作：在 IIS 服务器节点打开“Application Request Routing Cache → Server Proxy Settings”，勾选 Enable proxy，Time-out 设置 300 秒。创建无托管代码应用池、静态网站，添加域名的 80/443 绑定和证书。发布包 web.config 仅包含 `/api` 代理和首页规则；手工发布 HTTPS 时另外在 URL Rewrite 中添加 HTTP 转 HTTPS 规则，或使用安装脚本自动生成。
 
-这个 web.config 支持带查询参数的签名图片下载，保留 API 错误 JSON，并允许上传 12MB 的请求体（应用本身限制参考图 10MB）。若改 Node 端口，必须同时修改 `.env` 和 `www/web.config` 中的代理目标。
+精简版 web.config 支持带查询参数的签名图片下载，不再声明 modules、handlers、requestFiltering、httpErrors 等可能受服务器委派锁定影响的配置节。上传大小及错误响应沿用 IIS 服务器设置（应用限制参考图 10MB）。如需调整 IIS 限额、错误透传或禁用已安装的 WebDAV，在 IIS 管理器中按站点处理。若改 Node 端口，必须同时修改 `.env` 和 `www/web.config` 中的代理目标。
 
 不要用 IIS 的 Basic/Windows 身份验证保护整个网站，否则微信回调和小程序也会被拦截。API 自身采用令牌鉴权；后续接入支付时，支付通知路由必须按支付验签规则处理。
 

@@ -44,7 +44,19 @@ if ($LocalPreview) {
     New-Website -Name $SiteName -PhysicalPath $webRoot -ApplicationPool $poolName -IPAddress '127.0.0.1' -Port 8080 | Out-Null
 } else {
     [xml]$config = Get-Content -LiteralPath (Join-Path $webRoot 'web.config') -Raw
-    if (-not $config.SelectSingleNode('/configuration/system.webServer/rewrite/rules/rule[@name="HTTPS"]')) { throw 'Use the original production web.config with the HTTPS rule before publishing.' }
+    $rules = $config.SelectSingleNode('/configuration/system.webServer/rewrite/rules')
+    if (-not $rules) { throw 'The web.config rewrite rules are missing.' }
+    if (-not $rules.SelectSingleNode('rule[@name="HTTPS"]')) {
+        # Add HTTPS only when an actual certificate and domain binding are provided.
+        $redirect = $config.CreateElement('rule')
+        $redirect.SetAttribute('name', 'HTTPS')
+        $redirect.SetAttribute('stopProcessing', 'true')
+        $redirect.InnerXml = '<match url="(.*)" /><conditions><add input="{HTTPS}" pattern="^OFF$" ignoreCase="true" /></conditions><action type="Redirect" url="https://{HTTP_HOST}/{R:1}" redirectType="Permanent" />'
+        $clear = $rules.SelectSingleNode('clear')
+        if ($clear) { [void]$rules.InsertAfter($redirect, $clear) }
+        else { [void]$rules.PrependChild($redirect) }
+        $config.Save((Join-Path $webRoot 'web.config'))
+    }
     New-Website -Name $SiteName -PhysicalPath $webRoot -ApplicationPool $poolName -Port 80 -HostHeader $HostName | Out-Null
     New-WebBinding -Name $SiteName -Protocol https -Port 443 -HostHeader $HostName -SslFlags 1
     (Get-WebBinding -Name $SiteName -Protocol https).AddSslCertificate($thumbprint, 'My')
