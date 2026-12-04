@@ -8,3 +8,4 @@ dist/
 coverage/
 client/src/manifest.local.json
 .env.*.local
+.vs/

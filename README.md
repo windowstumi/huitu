@@ -12,6 +12,24 @@
 
 ## 分别启动
 
+也支持在**仓库根目录**执行以下命令，无需先进入子目录：
+
+```powershell
+npm run dev          # 一次启动 API、客户端和管理端
+npm run dev:server   # 仅启动 API
+npm run dev:client   # 仅启动客户端
+npm run dev:admin    # 仅启动管理端
+npm run check:dev    # 检查 Node、依赖和端口，不启动服务
+```
+
+根目录仅提供启动器，三个工程依然独立维护自己的 npm 依赖和锁文件。首次运行会按各端锁文件安装依赖，并执行 setup；已有配置不会覆盖。旧版 `apps/`、根目录 `.env` 和根目录 `node_modules` 不再是新版本使用的配置或依赖目录。管理员配置请查看 `server/.env`。
+
+推荐 Node.js 24 LTS，最低 22.13。本机若存在 Codex 自带的 Node 24，根目录启动器会自动选择它；其他机器请安装新版 Node，或将 `HUITUAI_NODE` 设置为新版本 node 可执行文件的完整路径。若 npm 命令本身无法运行，需要先修复 Node/npm 安装或 PATH。
+
+Windows 上若 `npm` 本身报错或无输出，可在仓库根目录执行 `./start-dev.ps1`，脚本会选择可用的新版本 Node 并绕过旧的 npm.cmd。仅启动一端可用 `./start-dev.ps1 -Target server`（也支持 client / admin）。本机已安装 nvm 的话，可安装并切换到 Node.js 24 LTS 后再使用常规 npm 命令。
+
+如果提示端口占用，先关闭此前启动的相同服务，再重新运行；默认 API 是 **3001**，不是旧版的 3000。退出使用 Ctrl+C，启动器只停止本次创建的进程。
+
 在三个终端里分别进入对应目录。首次运行执行安装和初始化，后续仅需 npm run dev。
 
 服务器：
