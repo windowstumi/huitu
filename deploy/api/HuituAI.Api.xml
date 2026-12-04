@@ -1,0 +1,15 @@
+<service>
+  <id>HuituAI.Api</id>
+  <name>HuituAI API</name>
+  <description>Independent HuituAI API service. No frontend or IIS site is required.</description>
+  <executable>%BASE%\runtime\node.exe</executable>
+  <arguments>"%BASE%\dist\main.js"</arguments>
+  <workingdirectory>%BASE%</workingdirectory>
+  <startmode>Automatic</startmode>
+  <logpath>%BASE%\.local\service-logs</logpath>
+  <log mode="roll-by-size"><sizeThreshold>10240</sizeThreshold><keepFiles>5</keepFiles></log>
+  <stoptimeout>30sec</stoptimeout>
+  <onfailure action="restart" delay="10 sec" />
+  <resetfailure>1 hour</resetfailure>
+  <serviceaccount><domain>NT AUTHORITY</domain><user>LocalService</user></serviceaccount>
+</service>
