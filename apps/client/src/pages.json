@@ -1,4 +1,0 @@
-{
-  "pages": [{ "path": "pages/index/index", "style": { "navigationStyle": "custom", "navigationBarTitleText": "光序 LUMEN" } }],
-  "globalStyle": { "navigationBarTextStyle": "white", "navigationBarBackgroundColor": "#0c1018", "backgroundColor": "#0c1018" }
-}

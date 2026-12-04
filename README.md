@@ -1,139 +1,86 @@
-# 光序 LUMEN — AI 创作平台
+# 辉图AI — AI 创作平台
 
-面向微信小程序的图片生成 MVP，同时提供 H5 调试界面和独立管理后台。用户端采用石墨黑 + 荧光绿的科技风格。视频部分当前仅为界面预览，不发送生成请求、不扣点。
+项目分为三个独立 npm 工程，使用 Node.js 22.13+。各端有自己的依赖、锁文件和配置。
 
-## 当前能力
+产品名称统一为“辉图AI”，npm 包名使用 `@huituai/*`。改名前的本地登录缓存和 JWT 令牌保持兼容，退出登录会清除新旧缓存。微信 AppID 与 uni-app 应用身份标识沿用原值；它们标识已有应用，不是展示名称。收费联调脚本使用 `HUITUAI_USER_TOKEN`，也兼容旧变量 `LUMEN_USER_TOKEN`。
 
-- uni-app / Vue 3：图片创作、视频预览、参考图上传、模型和参数选择、作品预览与保存、算力余额、明细、充值订单。
-- NestJS：微信登录适配、仅开发环境启用的测试登录、持久化任务队列、供应商接口适配、签名文件访问、管理员鉴权。
-- Vue 3 / Element Plus 管理后台：用户启停、带审计的调账、模型和 API 密钥配置、任务与异常核查、套餐、订单、流水、操作日志。
-- 图片接入：`https://fanrenapi.com/v1`，默认 `gpt-image-2.5-flare`。API 密钥只在服务端读取并加密存储，前端不会拿到密钥。
-- 本地数据：SQLite 文件 + 服务器图片目录。暂不删除过期作品，按需求保留后续扩展点。
+| 工程 | 技术 | 默认地址 |
+| --- | --- | --- |
+| server | NestJS / TypeORM | http://localhost:3001 |
+| client | uni-app / Vue 3 | http://localhost:5173 |
+| admin | Vue 3 / Element Plus | http://localhost:5174 |
 
-**本版本未开放真实收款。模拟充值不会扣钱。微信真实登录需补齐 AppID / AppSecret；正式 H5 登录、微信支付、视频生成、自动过期清理和正式内容审核尚未实现或未完成外部联调。**
+## 分别启动
 
-## 快速启动（Windows）
+在三个终端里分别进入对应目录。首次运行执行安装和初始化，后续仅需 npm run dev。
 
-当前机器存在 Node 18 和 bundled Node 24；建议直接运行自动选择新版本的脚本：
-
-```powershell
-cd D:\waibao\ai_img_video
-.\start-dev.ps1
-```
-
-或者在 **Node.js 22.13+、pnpm 11** 环境下：
+服务器：
 
 ```powershell
-pnpm install
-pnpm setup
-pnpm dev
+cd E:\huituai\server
+npm install
+npm run setup
+npm run dev
 ```
 
-`pnpm setup` 只在 `.env` 不存在时创建配置，不覆盖已有密钥。
-
-| 入口 | 地址 |
-| --- | --- |
-| 用户端 H5 | http://localhost:5173 |
-| 管理后台 | http://localhost:5174 |
-| API 健康检查 | http://localhost:3000/api/health |
-
-管理员账号见根目录 `.env` 中的 `ADMIN_USERNAME` 和 `ADMIN_PASSWORD`。初始管理员密码随机生成，不使用公开通用密码。不要分享 `.env`。
-
-本地体验：用户端点击“登录 / 注册”→ 阅读测试版服务说明 → “开发体验登录”→ 算力中心模拟充值 → 图片创作。**真实图片模型会消耗供应商余额，即使使用的是模拟充值得到的测试点数。**
-
-`.env` 与 `.local/` 均被 Git 忽略。供应商密钥、管理员密码、数据库、上传图片不可提交至仓库。
-
-## 算力计费
-
-| 项目 | 规则 |
-| --- | --- |
-| 兑换 | 1 元 = 100 算力点，1 点对应 0.01 元 |
-| 图片售价 | 默认 10 点 / 张，即 0.10 元 / 张 |
-| 已知供应商成本 | 4 分 / 张，即 0.04 元 / 张，来自需求中提供的价格 |
-| 单张毛利 | 0.06 元，毛利率 60%，未扣服务器、带宽、支付和其他运营费用 |
-| 套餐 | 1 元 / 100 点，5 元 / 500 点，10 元 / 1000 点；暂不送点 |
-
-提交时冻结 `单价 × 数量`，成功后按实际返回的图片数结算。可确认失败的任务全额释放冻结额度；上游超时、未知费用或结果保存异常进入“待核实”，由管理员核对后处理。上游失败仍收费的损失目前由平台承担，不向用户自动加收。
-
-金额、点数均采用整数最小单位，计费在事务内更新余额和流水。重复提交与重复模拟支付确认具备幂等处理。价格快照随任务保存，管理员改价不影响已经接受的任务；客户端提交的报价过期会被拒绝并提示刷新。
-
-后台的“成本”是配置单价的**估算**，不是供应商账单自动对账结果。当前供应商价格来自人工配置；价格变更后需同步调整。固定售价能简化用户体验，但无法保证在供应商涨价或异常收费后仍然盈利。
-
-## 微信小程序
-
-1. 在 `.env` 填写 `WECHAT_APP_ID`、`WECHAT_APP_SECRET`。AppSecret 仅留在服务器。
-2. 同步公开 AppID 并构建：
+客户端：
 
 ```powershell
-node scripts/wechat-config.mjs
-pnpm build:mp
+cd E:\huituai\client
+npm install
+npm run setup
+npm run dev
 ```
 
-3. 微信开发者工具导入 `apps/client/dist/build/mp-weixin`，使用你的小程序 AppID。
-4. 开发者工具里的本地调试可按开发设置连接本地 API；真机必须将 `PUBLIC_API_URL` 改成设备可访问的服务器地址，再重新构建客户端。
-5. 正式环境使用 HTTPS 并配置小程序 request / uploadFile / downloadFile 合法域名。
-
-小程序通过 `uni.login` 获取临时 code，后端调用微信 `jscode2session`，不把微信 AppSecret 下发到客户端。页面不强制获取手机号、昵称和头像。
-
-H5 目前提供开发体验登录。微信内 H5 网页授权或开放平台扫码登录需要相应资质、AppID 和回调域名，不能复用小程序 code2session，尚未接入。
-
-## 支付现状
-
-个人收款码不能直接当作小程序原生微信支付接口。本项目当前 `PAYMENT_MODE=mock` 仅用于开发联调；`PAYMENT_MODE=disabled` 禁止购买。尚未实现真实微信下单、支付通知、退款及账单对账，不能用于正式收款。
-
-后续确定可用商户资质及支付产品后，再接入真实下单、服务端验签、金额校验、查询与对账。不要将个人二维码收款伪装成自动到账的原生支付。
-
-**不要直接将当前开发配置通过内网穿透对公网开放**：开发登录和模拟充值可被用于消耗你的真实 API 余额。对外部署前必须关闭测试登录及模拟支付，并完成真实身份接入与内容审核。
-
-## 模型与文件
-
-- 管理后台可以新增兼容 OpenAI 图片协议的模型，配置基础地址、模型标识、密钥、价格、尺寸和上下架。
-- 文生图调用 `/images/generations`；带参考图调用 `/images/edits`，采用 multipart 上传。
-- 当前支持 1 张参考图、每次请求 1～4 张结果、`1024x1024` / `1536x1024` / `1024x1536` 尺寸。只有管理员勾选的尺寸对用户开放。
-- 上述尺寸作为请求参数传递；实际尺寸由供应商返回决定。本次 1024 × 1024 请求返回了 1254 × 1254 图片，预览按图片实际尺寸显示，不对像素尺寸作额外承诺。
-- 凭证使用 AES-256-GCM 加密存储，列表仅返回“是否已配置”；留空编辑密钥会保留原值。
-- `.env` 中模型配置用于首次建库种子数据。数据库已有模型后，应在后台修改其配置；修改 `.env` 不会覆盖数据库中的模型与管理员账号。
-- 参考图与结果由后端验证并转为 PNG，保存在 `.local/uploads/`。签名链接默认一小时有效，重新获取作品列表会刷新链接，不会删除原文件。
-- 浏览器通过下载保存图片，小程序通过 `downloadFile` + `saveImageToPhotosAlbum` 保存到相册。
-- SVG 灵感示意图由项目代码绘制；同时提供 PNG，避免小程序端 SVG 支持差异。它们不是供应商生成的作品。
-
-## 工程结构
-
-```text
-apps/
-  client/             uni-app 用户端
-  admin/              浏览器管理后台
-  server/
-    src/              API、鉴权、计费、任务、供应商和文件服务
-    test/             并发与计费测试
-scripts/
-  setup.mjs           初始化本地配置
-  dev.mjs             启动三端开发服务
-  wechat-config.mjs   将公开 AppID 同步到小程序 manifest
-  assets.mjs          将代码绘制的 SVG 转换为 PNG
-  smoke.mjs           HTTP 集成检查（可选择真实生图）
-  check-reference.mjs 真实参考图生成检查
-.local/               本地数据库、图片、测试输出（不提交）
-docs/                 规划、需求确认与实现说明
-```
+管理端：
 
 ```powershell
-pnpm typecheck
-pnpm test
-pnpm build
-pnpm build:mp
+cd E:\huituai\admin
+npm install
+npm run setup
+npm run dev
 ```
 
-`node scripts/smoke.mjs` 只进行开发账户和模拟充值检查。`--real` 参数会额外产生一次真实生图费用；`node scripts/check-reference.mjs` 会使用已有测试图片再产生一次真实参考图生成费用，不要作为自动化单元测试反复执行。
+## 数据与真实接口
 
-## 部署准备
+客户端的模型、价格、账户、作品、订单和流水均读取服务器 API；管理端统计读取数据库实际记录。没有静态示例作品、演示生图、体验登录或模拟充值接口。
 
-当前版本用于单台机器 / 单个 API 进程。队列保存在数据库中，worker 每秒领取任务，默认上限 20 个执行中任务。服务重启后保留队列任务；执行到一半的供应商请求转为待核实，不盲目重试。
+首次启动仅创建管理员和数据库结构，不生成示例模型、套餐、用户或订单。管理员凭证见 server/.env 的 ADMIN_USERNAME 和 ADMIN_PASSWORD。
 
-为了让现阶段不必安装 Redis，当前以数据库持久化队列代替初始规划中的 BullMQ。后续多实例扩展时应拆分 worker，补充任务租约与心跳，再视规模接入 Redis / BullMQ，不能直接运行多份当前 worker。
+在管理端“模型与接口”添加真实供应商：填写模型标识、HTTPS API 地址、密钥、支持尺寸、售价及成本，然后上架。仅配置了密钥的真实模型对用户开放。密钥加密保存在数据库中，前端无法读取。修改 server/.env 不会覆盖数据库模型。
 
-本地 SQLite 使用 sql.js 文件保存。正式部署支持通过 `DATABASE_URL` 切换 PostgreSQL：先在受控初始化环境运行 `pnpm --filter @lumen/server db:init` 建立空库结构，再切换生产配置。后续生产结构变更应使用审阅过的迁移脚本，不应自动同步线上数据库。
+图片请求使用兼容 OpenAI 的 /images/generations；带参考图使用 /images/edits。提交时冻结点数，返回图片后按实际数量结算。可确认失败释放冻结额度，上游费用或结果不确定时进入待核实，管理员核对后处理。真实请求消耗供应商余额，单价成本由管理员配置，并非供应商账单自动对账。
 
-生产模式要求 HTTPS、PostgreSQL，且禁止测试登录、模拟支付和演示模型。首个可对外内测版本可关闭购买，由管理员按已确认规则分配体验点；正式付费运营仍需补齐支付、协议与审核能力。
+管理端“网络与代理”可选择直连或 HTTP/HTTPS 代理，例如 `http://127.0.0.1:7890`（FlClash 的 HTTP / 混合端口，非 SOCKS 端口）。本机指运行 server 的机器，代理程序需保持运行。代理功能需 Node.js 24，不支持代理账号密码。设置保存到数据库，对新请求立即生效，重启后保留并优先于 `server/.env` 的 `UPSTREAM_PROXY_URL`；尚未保存时使用该环境变量。设置影响生图、图片下载、微信登录等服务器外部请求，本机 API 绕过代理。“测试已保存配置”向选定模型的供应商发送 HEAD 请求，不发起生图、不扣点；收到 HTTP 响应仅表示网络可达，不能证明密钥和生图权限有效。
 
-生产部署前还需设置反向代理上传限制、供应商并发额度、磁盘告警和备份。数据库、上传文件和用于解密的服务端配置需作为一个恢复单元备份。自动过期删除按当前需求未开发。
+目前支持每次 1～4 张图片、1 张参考图，允许的尺寸来自模型配置。结果验证后保存为 PNG，签名下载链接默认一小时有效，刷新作品列表会重新生成链接。
+
+客户端“我的作品”支持删除整条作品卡片（一次生成任务及其全部结果）。删除只记录 `Task.deletedAt`，不删除数据库记录或图片文件；用户列表、最近作品与详情不再显示该任务，管理员仍可在“生成任务”查看图片、生成状态、作品状态（正常 / 已删除）及删除时间。删除不取消正在执行的生成任务，不改变算力冻结、扣费或结算，已发出的签名图片链接在原有效期内仍有效。
+
+在线支付尚未接入，PAYMENT_MODE 必须为 disabled，无法创建充值订单。管理员可按实际业务通过带审计的调账接口分配算力；套餐可在管理端新增和编辑。视频生成尚未接入，入口保持禁用。
+
+下一步接入微信支付的主体资格、证书密钥和域名准备见 [微信支付接入准备](docs/微信支付接入准备.md)。
+
+## 微信登录与小程序
+
+server/.env 配置 WECHAT_APP_ID、WECHAT_APP_SECRET；client/.env 配置相同的公开 WECHAT_APP_ID 和 PUBLIC_API_URL。微信 AppSecret 仅留在服务器。真实微信登录自动建立用户及零余额账户；H5 登录暂未接入。
+
+```powershell
+cd E:\huituai\client
+npm run wechat:config
+npm run build:mp
+```
+
+微信开发者工具导入 client/dist/build/mp-weixin。持续开发执行 npm run dev:mp-weixin 并导入 client/dist/dev/mp-weixin。小程序使用原生导航栏处理顶部安全区。
+
+真机使用手机可访问的 API 地址，同时更新 server/.env 与 client/.env 的 PUBLIC_API_URL。正式环境要求 HTTPS，并配置小程序 request / uploadFile / downloadFile 合法域名。
+
+## 检查与部署
+
+各端执行 npm run typecheck、npm run build。服务器和管理端执行 npm test，服务器执行 npm run smoke 检查实际 API 配置；这些检查不提交真实生成请求。server 的 npm run check:reference 是收费联调脚本，需要 HUITUAI_USER_TOKEN 及已有参考图，不应作为自动化测试运行。
+
+本地使用 server/.local/database.sqlite，无需 Redis 或外部数据库。生产设置 DATABASE_URL 使用 PostgreSQL，先在受控初始化环境执行 server 的 npm run db:init，后续通过审阅过的迁移更新。当前队列与 API 同进程，仅支持单实例；重启时未结束的供应商请求转为待核实。
+
+server/.env、数据库和上传目录应整体备份；不要提交密钥、个人数据和图片。正式发布还需要完成隐私政策、服务协议、内容审核和 AI 内容标识等要求。
+
+历史开发规划保存在 docs，当前能力以本文件和各端代码为准。

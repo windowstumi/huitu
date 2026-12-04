@@ -1,0 +1,9 @@
+{
+  "pages": [{ "path": "pages/index/index", "style": {
+    // #ifndef MP-WEIXIN
+    "navigationStyle": "custom",
+    // #endif
+    "navigationBarTitleText": "辉图AI"
+  } }],
+  "globalStyle": { "navigationBarTextStyle": "white", "navigationBarBackgroundColor": "#0c1018", "backgroundColor": "#0c1018" }
+}

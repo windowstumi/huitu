@@ -6,4 +6,5 @@ dist/
 *.log
 .DS_Store
 coverage/
-apps/client/src/manifest.local.json
+client/src/manifest.local.json
+.env.*.local
