@@ -10,6 +10,7 @@
     "dev:admin": "node scripts/dev.mjs admin",
     "setup": "node scripts/dev.mjs --setup-only",
     "check:dev": "node scripts/dev.mjs --check",
-    "test:launcher": "node --test scripts/dev.test.mjs"
+    "test:launcher": "node --test scripts/dev.test.mjs",
+    "package:iis": "node scripts/package-iis.mjs"
   }
 }

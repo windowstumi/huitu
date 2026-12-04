@@ -25,6 +25,7 @@ class AppModule {}
 async function main() {
   validateConfig(); await store.init(); await loadNetworkSettings();
   const app = await NestFactory.create(AppModule, { logger: ['log', 'warn', 'error'], bodyParser: true });
+  if (cfg.trustLoopbackProxy) app.getHttpAdapter().getInstance().set('trust proxy', 'loopback');
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.enableCors({ origin: cfg.cors, methods: ['GET', 'POST', 'PATCH', 'DELETE'], allowedHeaders: ['Content-Type', 'Authorization'] });
   app.useGlobalGuards(new AuthGuard()); app.useGlobalFilters(new ErrorFilter());
@@ -37,7 +38,7 @@ async function main() {
     if (!entry || entry.until < now) { entry = { until: now + 60000, count: 0 }; hits.set(key, entry); }
     if (++entry.count > limit) return res.status(429).json({ message: '请求过于频繁，请稍后重试' }); next();
   });
-  app.enableShutdownHooks(); await app.listen(cfg.port, '0.0.0.0');
+  app.enableShutdownHooks(); await app.listen(cfg.port, cfg.host);
   console.log(`辉图AI API: ${cfg.publicUrl} | payment=${cfg.payment} | provider=real`);
   logEvent('info', 'server.started', { port: cfg.port, logDirectory });
 }

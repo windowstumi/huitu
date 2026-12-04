@@ -5,6 +5,8 @@ config({ path: resolve(root, '.env'), quiet: true } as any);
 export const cfg = {
   root, production: process.env.NODE_ENV === 'production',
   port: Number(process.env.PORT || 3000), publicUrl: process.env.PUBLIC_API_URL || 'http://localhost:3000',
+  host: process.env.HOST || (process.env.NODE_ENV === 'production' ? '127.0.0.1' : '0.0.0.0'),
+  trustLoopbackProxy: process.env.TRUST_LOOPBACK_PROXY === 'true',
   cors: (process.env.CORS_ORIGINS || 'http://localhost:5173,http://localhost:5174').split(','),
   jwt: process.env.JWT_SECRET || '', encryption: process.env.ENCRYPTION_KEY || '',
   adminUsername: process.env.ADMIN_USERNAME || 'admin', adminPassword: process.env.ADMIN_PASSWORD || '',

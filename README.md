@@ -97,6 +97,8 @@ npm run build:mp
 
 ## 检查与部署
 
+Windows Server + IIS 部署请看 [专门部署说明](docs/Windows%20Server%20IIS部署.md)。在根目录运行 `npm run package:iis` 可生成 API、管理端和 IIS/Windows 服务配置组成的发布包；不包含本地密钥或业务数据。
+
 各端执行 npm run typecheck、npm run build。服务器和管理端执行 npm test，服务器执行 npm run smoke 检查实际 API 配置；这些检查不提交真实生成请求。server 的 npm run check:reference 是收费联调脚本，需要 HUITUAI_USER_TOKEN 及已有参考图，不应作为自动化测试运行。
 
 本地使用 server/.local/database.sqlite，无需 Redis 或外部数据库。生产设置 DATABASE_URL 使用 PostgreSQL，先在受控初始化环境执行 server 的 npm run db:init，后续通过审阅过的迁移更新。当前队列与 API 同进程，仅支持单实例；重启时未结束的供应商请求转为待核实。

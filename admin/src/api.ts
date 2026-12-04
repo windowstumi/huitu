@@ -1,4 +1,5 @@
 // Keep existing sessions available after the product rename.
+import { resolveApiBase } from './runtime-config';
 export function token() { return sessionStorage.getItem('huituai_admin_token') || sessionStorage.getItem('lumen_admin_token') || ''; }
 export class ApiError extends Error {
   constructor(message: string, public status = 0) { super(message); this.name = 'ApiError'; }
@@ -40,7 +41,7 @@ export function createApiClient(baseUrl: string, options: ApiOptions = {}) {
     return body as T;
   };
 }
-export const api = createApiClient(typeof __API_BASE__ === 'string' ? __API_BASE__ : 'http://localhost:3000', {
+export const api = createApiClient(resolveApiBase(typeof window !== 'undefined' ? window.__HUITUAI_CONFIG__ : undefined, typeof __API_BASE__ === 'string' ? __API_BASE__ : 'http://localhost:3000'), {
   onUnauthorized() {
     sessionStorage.removeItem('huituai_admin_token');
     sessionStorage.removeItem('lumen_admin_token');
