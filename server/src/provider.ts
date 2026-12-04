@@ -4,6 +4,7 @@ import { cfg } from './config';
 import { decrypt } from './store';
 import { readMedia } from './media';
 import { errorDetails, logEvent, safeUrl } from './logging';
+import { providerEndpoint } from './provider-url';
 
 export class ProviderError extends Error { constructor(message: string, public uncertain = false, options?: ErrorOptions) { super(message, options); this.name = 'ProviderError'; } }
 export function isPublicIp(ip: string): boolean {
@@ -37,7 +38,7 @@ export async function generate(task: any, model: any): Promise<Buffer[]> {
     if (task.snapshot.mode !== 'real') throw new ProviderError('模型不是有效的真实 API 配置');
     key = decrypt(model.encryptedKey);
     if (!key) throw new ProviderError('模型未配置 API 密钥');
-    endpoint = task.snapshot.baseUrl.replace(/\/$/, '') + '/images/' + (task.referenceIds.length ? 'edits' : 'generations');
+    endpoint = providerEndpoint(task.snapshot.baseUrl, task.referenceIds.length ? 'edits' : 'generations');
     stage = 'validate_url';
     logEvent('info', 'provider.request_started', { ...context, endpoint: safeUrl(endpoint, [key]), timeoutMs: cfg.timeout, proxyConfigured: !!cfg.upstreamProxy, proxyEnvironmentPresent: !!(process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.ALL_PROXY || process.env.https_proxy || process.env.http_proxy || process.env.all_proxy), nodeUseEnvProxy: process.env.NODE_USE_ENV_PROXY === '1' }, [key]);
     await validateExternalUrl(endpoint);
@@ -62,7 +63,8 @@ export async function generate(task: any, model: any): Promise<Buffer[]> {
     if (!response.ok) {
       // Response bodies may contain credentials or prompts; log status and request ID only.
       await response.body?.cancel().catch(() => {});
-      throw new ProviderError('供应商返回 HTTP ' + response.status + (response.status >= 500 ? '，费用待核实' : ''), response.status >= 500);
+      const hint = response.status === 405 ? '，请检查 API 基础地址及接口协议（凡人 API 应包含 /v1）' : response.status >= 500 ? '，费用待核实' : '';
+      throw new ProviderError('供应商返回 HTTP ' + response.status + hint, response.status >= 500);
     }
     stage = 'response_body';
     const responseBody = await limitedBody(response, 90 * 1024 * 1024);

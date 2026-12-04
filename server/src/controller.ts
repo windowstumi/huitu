@@ -11,6 +11,7 @@ import { Public, Admin, session, findOrCreate } from './auth';
 import { saveMedia, mediaUrl, validateMediaSignature } from './media';
 import { reserveTask, taskView, settleTask } from './billing';
 import { validateExternalUrl } from './provider';
+import { normalizeProviderBaseUrl } from './provider-url';
 import { logEvent, readTaskLogs } from './logging';
 import { networkSettings, saveNetworkSettings, testNetworkConnection } from './network';
 const parse = <T extends z.ZodTypeAny>(schema: T, value: unknown): z.infer<T> => schema.parse(value);
@@ -130,6 +131,7 @@ export class ApiController {
   @Admin() @Patch('admin/models/:id') async patchModel(@Req() req: any, @Param('id') id: string, @Body() body: unknown) { return this.saveModel(req.user.id, parse(idSchema, id), body); }
   private async saveModel(adminId: string, id: string | undefined, body: unknown) {
     const input = parse(modelSchema, body);
+    input.baseUrl = normalizeProviderBaseUrl(input.baseUrl);
     if (input.mode === 'real') await validateExternalUrl(input.baseUrl);
     return store.atomic(async em => {
       const previous = id ? await em.getRepository(Model).findOneBy({ id }) : null;

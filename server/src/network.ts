@@ -5,6 +5,7 @@ import { Audit, Model, NetworkSetting } from './entities';
 import { store, newRow } from './store';
 import { errorDetails, logEvent, safeUrl } from './logging';
 import { validateExternalUrl } from './provider';
+import { providerEndpoint } from './provider-url';
 
 const settingId = 'upstream-proxy';
 let restoreProxy: (() => void) | undefined;
@@ -57,7 +58,7 @@ export async function testNetworkConnection(modelId: string) {
   const model = await store.repo(Model).findOneBy({ id: modelId });
   if (!model) throw new NotFoundException('模型不存在，请先配置供应商模型');
   const started = Date.now();
-  const endpoint = model.baseUrl.replace(/\/$/, '') + '/models';
+  const endpoint = providerEndpoint(model.baseUrl, 'models');
   const context = { modelId, endpoint: safeUrl(endpoint), mode: cfg.upstreamProxy ? 'proxy' : 'direct', proxyUrl: cfg.upstreamProxy };
   const signal = AbortSignal.timeout(8000);
   try {

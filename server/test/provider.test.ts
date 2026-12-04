@@ -30,6 +30,20 @@ test('generation uses the configured supplier and returns its image bytes', asyn
   } finally { mock.restoreAll(); }
 });
 
+test('legacy Fanren root configuration sends POST to /v1 instead of the website route', async () => {
+  captureLogs();
+  mock.method(dns, 'lookup', async () => [{ address: '8.8.8.8', family: 4 }]);
+  const request = mock.method(globalThis, 'fetch', async (url: any, options: any) => {
+    assert.equal(url, 'https://fanrenapi.com/v1/images/generations');
+    assert.equal(options.method, 'POST');
+    return Response.json({ data: [{ b64_json: Buffer.from('test-image').toString('base64') }] });
+  });
+  try {
+    await generate({ snapshot: { mode: 'real', baseUrl: 'https://fanrenapi.com', providerModel: 'configured-model' }, prompt: 'test prompt', size: '1024x1024', quantity: 1, referenceIds: [] }, { encryptedKey: encrypt('test-only-key') });
+    assert.equal(request.mock.callCount(), 1);
+  } finally { mock.restoreAll(); }
+});
+
 test('legacy demo mode and missing credentials never return a fake image', async () => {
   captureLogs();
   const request = mock.method(globalThis, 'fetch', async () => { throw new Error('Unexpected request'); });
