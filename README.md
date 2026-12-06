@@ -97,6 +97,8 @@ npm run build:mp
 
 ## 检查与部署
 
+当前 Linux 服务器的独立 API、宝塔管理端、地址与更新方法见 [Linux 部署说明](docs/Linux部署.md)。
+
 API 独立部署优先看 [API独立部署](docs/API独立部署.md)。根目录 `npm run package:api` 生成仅 API 的 Windows 发布包，包含 Node 运行环境、生产依赖和服务安装入口；与管理端、客户端完全分开。
 
 Windows Server + IIS 部署请看 [专门部署说明](docs/Windows%20Server%20IIS部署.md)。在根目录运行 `npm run package:iis` 可生成 API、管理端和 IIS/Windows 服务配置组成的发布包；不包含本地密钥或业务数据。

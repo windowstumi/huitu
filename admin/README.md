@@ -19,6 +19,8 @@ PUBLIC_API_URL=http://localhost:3001
 
 修改地址后重启开发服务，发布版本需要重新构建。管理员凭证查看服务端 `.env`，不写入前端配置。登录和管理操作需要连接运行中的服务器。
 
+开发模式下浏览器调用本地 `/api`，Vite 按 `PUBLIC_API_URL` 将请求代理到后端，所以本地调试远程 API 不依赖远端允许 localhost 跨域。生产构建仍使用配置的 API 地址，或由 `runtime-config.js` 覆盖；独立部署到另一个域名时，服务端 `CORS_ORIGINS` 必须包含管理端的实际来源（协议、主机、端口，不含路径和末尾斜线）。浏览器能直接打开健康检查不代表跨域请求已获允许。
+
 ```powershell
 npm ci
 npm run typecheck
